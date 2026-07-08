@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elevator Simulation — Model Comparison</title>
+<style>
+  :root {
+    --bg: #f2f4f8; --panel: #ffffff; --line: #d7dce4;
+    --text: #1c2330; --muted: #66707f; --accent: #4f7cff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --panel: #1a1f29; --line: #2a3140;
+      --text: #e8ecf3; --muted: #8b95a6; --accent: #5b86ff;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px; gap: 20px;
+  }
+  h1 { font-size: 26px; }
+  p.sub { color: var(--muted); text-align: center; max-width: 480px; line-height: 1.5; }
+  .cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  a.card {
+    display: block; text-decoration: none; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 22px 26px; width: 260px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.07);
+    transition: transform .15s, box-shadow .15s;
+  }
+  a.card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  .card h2 { font-size: 17px; margin-bottom: 6px; }
+  .card span { font-size: 13px; color: var(--muted); }
+  .card .go { display: inline-block; margin-top: 12px; color: var(--accent); font-weight: 600; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1>🏢 Elevator Simulation</h1>
+  <p class="sub">Same prompt, two models: spawn people on random floors, three single-occupancy elevators pick them up one by one. Hover a person to see their destination floor.</p>
+  <div class="cards">
+    <a class="card" href="elevator-fable-5-high.html">
+      <h2>Claude Fable 5</h2>
+      <span>reasoning: high</span>
+      <span class="go">Open demo →</span>
+    </a>
+    <a class="card" href="elevator-grok-45.html">
+      <h2>Grok 4.5</h2>
+      <span>&nbsp;</span>
+      <span class="go">Open demo →</span>
+    </a>
+  </div>
+</body>
+</html>

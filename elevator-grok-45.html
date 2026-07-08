@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Elevator Simulation</title>
+  <style>
+    :root {
+      --bg: #0f1219;
+      --bg-soft: #171c27;
+      --panel: #1c2333;
+      --panel-2: #232b3d;
+      --border: #2e384d;
+      --text: #e8edf7;
+      --muted: #8b96ad;
+      --accent: #5b8cff;
+      --accent-2: #3dd6c6;
+      --warn: #ffb454;
+      --shaft: #0b0e14;
+      --floor-line: #2a3348;
+      --person-a: #7aa2ff;
+      --person-b: #7dffc3;
+      --person-c: #ffd07a;
+      --person-d: #ff8fb1;
+      --person-e: #c39bff;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      --radius: 16px;
+      --floors: 8;
+      --floor-h: 72px;
+      --building-h: calc(var(--floors) * var(--floor-h));
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(91, 140, 255, 0.18), transparent 55%),
+        radial-gradient(900px 500px at 90% 0%, rgba(61, 214, 198, 0.12), transparent 50%),
+        var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 18px 40px;
+      gap: 22px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+      text-align: center;
+      max-width: 560px;
+      line-height: 1.45;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      justify-content: center;
+      background: linear-gradient(180deg, var(--panel), var(--bg-soft));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    input[type="number"] {
+      width: 100px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.2);
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), #7a6dff);
+      color: white;
+      box-shadow: 0 8px 22px rgba(91, 140, 255, 0.3);
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    .stats {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+
+    .stat strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .stage-wrap {
+      width: min(980px, 100%);
+      background: linear-gradient(180deg, rgba(28, 35, 51, 0.95), rgba(15, 18, 25, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px 18px 26px;
+      box-shadow: var(--shadow);
+      overflow: auto;
+    }
+
+    .building {
+      position: relative;
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 10px;
+      min-width: 720px;
+      height: var(--building-h);
+      margin: 0 auto;
+    }
+
+    .floor-labels {
+      position: relative;
+      height: 100%;
+    }
+
+    .floor-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: var(--floor-h);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .structure {
+      position: relative;
+      height: 100%;
+      border-radius: 14px;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02), transparent 12%, transparent 88%, rgba(255, 255, 255, 0.02)),
+        linear-gradient(180deg, #151b28, #10151f);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .floor-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .floor-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--floor-line);
+    }
+
+    .floor-line::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(91, 140, 255, 0.15), transparent);
+    }
+
+    .waiting-areas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .waiting-area {
+      position: absolute;
+      left: 12px;
+      width: 170px;
+      height: var(--floor-h);
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 0 4px 10px;
+      pointer-events: auto;
+    }
+
+    .shafts {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      padding: 0 18px 0 200px;
+    }
+
+    .shaft {
+      position: relative;
+      height: 100%;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.015) 0 2px,
+          transparent 2px 14px
+        ),
+        var(--shaft);
+      border: 1px solid #1f2738;
+      border-radius: 12px;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .shaft-label {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: rgba(232, 237, 247, 0.45);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .elevator {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: calc(var(--floor-h) - 14px);
+      bottom: 7px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #2a3550, #1a2335 55%, #151c2b);
+      border: 1px solid #3a4866;
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.85s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      will-change: transform;
+    }
+
+    .elevator.busy {
+      border-color: rgba(91, 140, 255, 0.65);
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(91, 140, 255, 0.2),
+        0 0 24px rgba(91, 140, 255, 0.18);
+    }
+
+    .elevator-header {
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 0.62rem;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.25);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .elevator-header .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 8px rgba(61, 214, 198, 0.8);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    .elevator.busy .elevator-header .dot {
+      background: var(--warn);
+      box-shadow: 0 0 8px rgba(255, 180, 84, 0.85);
+    }
+
+    .elevator-cabin {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        linear-gradient(180deg, rgba(91, 140, 255, 0.08), transparent 55%),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03), transparent 30%, transparent 70%, rgba(255, 255, 255, 0.03));
+    }
+
+    .doors {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .door {
+      flex: 1;
+      background: linear-gradient(180deg, #3a4660, #2a3448);
+      border: 1px solid #4a5875;
+      transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .door.left {
+      border-right: 1px solid #1c2434;
+    }
+
+    .door.right {
+      border-left: 1px solid #1c2434;
+    }
+
+    .elevator.open .door.left {
+      transform: translateX(-92%);
+    }
+
+    .elevator.open .door.right {
+      transform: translateX(92%);
+    }
+
+    .person {
+      position: relative;
+      width: 28px;
+      height: 42px;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.35s ease;
+      animation: pop-in 0.4s cubic-bezier(0.34, 1.3, 0.64, 1) both;
+      z-index: 3;
+    }
+
+    .person.boarding {
+      animation: board-pulse 0.5s ease;
+    }
+
+    .person.exiting {
+      animation: exit-fade 0.55s ease forwards;
+    }
+
+    .person.in-elevator {
+      width: 24px;
+      height: 36px;
+    }
+
+    .person-body {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .head {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #f0d5b8;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+      z-index: 1;
+    }
+
+    .torso {
+      width: 16px;
+      height: 18px;
+      margin-top: -2px;
+      border-radius: 6px 6px 4px 4px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .legs {
+      display: flex;
+      gap: 3px;
+      margin-top: 1px;
+    }
+
+    .leg {
+      width: 5px;
+      height: 12px;
+      border-radius: 2px;
+      background: #2c3548;
+    }
+
+    .person[data-color="a"] .torso { background: linear-gradient(180deg, #8eb0ff, var(--person-a)); }
+    .person[data-color="b"] .torso { background: linear-gradient(180deg, #a8ffe0, var(--person-b)); }
+    .person[data-color="c"] .torso { background: linear-gradient(180deg, #ffe2a8, var(--person-c)); }
+    .person[data-color="d"] .torso { background: linear-gradient(180deg, #ffb0c6, var(--person-d)); }
+    .person[data-color="e"] .torso { background: linear-gradient(180deg, #d8bbff, var(--person-e)); }
+
+    .person .tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px) scale(0.95);
+      background: #10151f;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      z-index: 10;
+    }
+
+    .person .tooltip::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent;
+      border-top-color: #10151f;
+    }
+
+    .person:hover .tooltip,
+    .person:focus-visible .tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .person .tooltip span {
+      color: var(--accent-2);
+    }
+
+    .legend {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+    }
+
+    .swatch.idle { background: var(--accent-2); }
+    .swatch.busy { background: var(--warn); }
+    .swatch.wait { background: var(--person-a); }
+
+    @keyframes pop-in {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.7);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes board-pulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes exit-fade {
+      0% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateX(24px) scale(0.7);
+      }
+    }
+
+    @media (max-width: 760px) {
+      .stage-wrap {
+        padding: 14px 10px 18px;
+      }
+
+      .building {
+        min-width: 640px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header style="text-align:center">
+    <h1>Elevator Simulation</h1>
+    <p class="subtitle">
+      Three elevators, one rider each. Spawn people on random floors — they queue,
+      board the next free car, and ride to their destination. Hover a person to see where they’re going.
+    </p>
+  </header>
+
+  <div class="controls">
+    <div class="field">
+      <label for="peopleCount">People to spawn</label>
+      <input id="peopleCount" type="number" min="1" max="24" value="5" />
+    </div>
+    <button class="primary" id="spawnBtn" type="button">Spawn people</button>
+    <button class="secondary" id="resetBtn" type="button">Reset</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat">Waiting: <strong id="statWaiting">0</strong></div>
+    <div class="stat">Riding: <strong id="statRiding">0</strong></div>
+    <div class="stat">Delivered: <strong id="statDelivered">0</strong></div>
+    <div class="stat">Floors: <strong>1–8</strong></div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="building" id="building">
+      <div class="floor-labels" id="floorLabels"></div>
+      <div class="structure">
+        <div class="floor-lines" id="floorLines"></div>
+        <div class="waiting-areas" id="waitingAreas"></div>
+        <div class="shafts" id="shafts"></div>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch idle"></span> Elevator idle</div>
+      <div class="legend-item"><span class="swatch busy"></span> Elevator busy</div>
+      <div class="legend-item"><span class="swatch wait"></span> Hover person → destination floor</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const FLOORS = 8;
+      const ELEVATOR_COUNT = 3;
+      const FLOOR_H = 72;
+      const COLORS = ["a", "b", "c", "d", "e"];
+
+      const floorLabelsEl = document.getElementById("floorLabels");
+      const floorLinesEl = document.getElementById("floorLines");
+      const waitingAreasEl = document.getElementById("waitingAreas");
+      const shaftsEl = document.getElementById("shafts");
+      const spawnBtn = document.getElementById("spawnBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const peopleCountInput = document.getElementById("peopleCount");
+      const statWaiting = document.getElementById("statWaiting");
+      const statRiding = document.getElementById("statRiding");
+      const statDelivered = document.getElementById("statDelivered");
+
+      let personId = 0;
+      let delivered = 0;
+      let dispatchTimer = null;
+      let runId = 0;
+
+      /** @type {Map<number, HTMLElement[]>} */
+      const queues = new Map();
+
+      /** @type {Array<{id:number, floor:number, busy:boolean, passenger:HTMLElement|null, el:HTMLElement}>} */
+      const elevators = [];
+
+      for (let f = 1; f <= FLOORS; f++) {
+        queues.set(f, []);
+      }
+
+      function floorToY(floor) {
+        return (floor - 1) * FLOOR_H;
+      }
+
+      function floorLabelTop(floor) {
+        return (FLOORS - floor) * FLOOR_H;
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function updateStats() {
+        let waiting = 0;
+        for (const q of queues.values()) waiting += q.length;
+        const riding = elevators.filter((e) => e.passenger).length;
+        statWaiting.textContent = String(waiting);
+        statRiding.textContent = String(riding);
+        statDelivered.textContent = String(delivered);
+      }
+
+      function createPersonEl(destFloor, color) {
+        const el = document.createElement("div");
+        el.className = "person";
+        el.dataset.color = color;
+        el.dataset.dest = String(destFloor);
+        el.tabIndex = 0;
+        el.setAttribute("role", "img");
+        el.setAttribute("aria-label", `Person going to floor ${destFloor}`);
+        el.innerHTML = `
+          <div class="tooltip">Going to floor <span>${destFloor}</span></div>
+          <div class="person-body">
+            <div class="head"></div>
+            <div class="torso"></div>
+            <div class="legs"><div class="leg"></div><div class="leg"></div></div>
+          </div>
+        `;
+        return el;
+      }
+
+      function setElevatorFloor(elevator, floor, animate = true) {
+        elevator.floor = floor;
+        const y = floorToY(floor);
+        if (!animate) {
+          elevator.el.style.transition = "none";
+          elevator.el.style.transform = `translateY(-${y}px)`;
+          void elevator.el.offsetHeight;
+          elevator.el.style.transition = "";
+        } else {
+          elevator.el.style.transform = `translateY(-${y}px)`;
+        }
+      }
+
+      function waitingAreaFor(floor) {
+        return waitingAreasEl.querySelector(`.waiting-area[data-floor="${floor}"]`);
+      }
+
+      function cabinOf(elevator) {
+        return elevator.el.querySelector(".elevator-cabin");
+      }
+
+      function travelTime(from, to) {
+        const floors = Math.abs(to - from);
+        return Math.max(450, floors * 420);
+      }
+
+      async function moveElevator(elevator, targetFloor) {
+        if (elevator.floor === targetFloor) return;
+        const duration = travelTime(elevator.floor, targetFloor);
+        elevator.el.style.transition = `transform ${duration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+        elevator.floor = targetFloor;
+        elevator.el.style.transform = `translateY(-${floorToY(targetFloor)}px)`;
+        await sleep(duration + 40);
+      }
+
+      async function openDoors(elevator) {
+        elevator.el.classList.add("open");
+        await sleep(480);
+      }
+
+      async function closeDoors(elevator) {
+        elevator.el.classList.remove("open");
+        await sleep(480);
+      }
+
+      function nextWaitingRequest() {
+        const candidates = [];
+        for (let floor = 1; floor <= FLOORS; floor++) {
+          const q = queues.get(floor);
+          if (q.length > 0) {
+            candidates.push({ floor, person: q[0], waitCount: q.length });
+          }
+        }
+        if (!candidates.length) return null;
+        candidates.sort((a, b) => b.waitCount - a.waitCount || a.floor - b.floor);
+        return candidates[0];
+      }
+
+      function nearestIdleElevator(floor) {
+        const idle = elevators.filter((e) => !e.busy);
+        if (!idle.length) return null;
+        idle.sort(
+          (a, b) =>
+            Math.abs(a.floor - floor) - Math.abs(b.floor - floor) || a.id - b.id
+        );
+        return idle[0];
+      }
+
+      async function servePassenger(elevator, person, pickupFloor, tripRunId) {
+        elevator.busy = true;
+        elevator.el.classList.add("busy");
+
+        const stillActive = () => tripRunId === runId && elevators.includes(elevator);
+
+        try {
+          await moveElevator(elevator, pickupFloor);
+          if (!stillActive() || !person.isConnected) return;
+
+          await openDoors(elevator);
+          if (!stillActive() || !person.isConnected) return;
+
+          person.classList.add("boarding", "in-elevator");
+          cabinOf(elevator).appendChild(person);
+          elevator.passenger = person;
+          updateStats();
+          await sleep(350);
+          if (!stillActive()) return;
+
+          await closeDoors(elevator);
+          if (!stillActive()) return;
+
+          const dest = Number(person.dataset.dest);
+          await moveElevator(elevator, dest);
+          if (!stillActive()) return;
+
+          await openDoors(elevator);
+          if (!stillActive() || !person.isConnected) return;
+
+          person.classList.remove("boarding");
+          person.classList.add("exiting");
+          await sleep(520);
+          if (!stillActive()) return;
+
+          person.remove();
+          elevator.passenger = null;
+          delivered += 1;
+          updateStats();
+
+          await closeDoors(elevator);
+        } finally {
+          if (stillActive()) {
+            elevator.busy = false;
+            elevator.el.classList.remove("busy");
+            elevator.passenger =
+              elevator.passenger && elevator.passenger.isConnected
+                ? elevator.passenger
+                : null;
+            scheduleDispatch();
+          }
+        }
+      }
+
+      function scheduleDispatch() {
+        if (dispatchTimer) return;
+        dispatchTimer = setTimeout(() => {
+          dispatchTimer = null;
+          dispatch();
+        }, 80);
+      }
+
+      function dispatch() {
+        // Each elevator takes only one person. Extra people stay in queue
+        // until the next free elevator arrives.
+        while (true) {
+          const req = nextWaitingRequest();
+          if (!req) break;
+
+          const elev = nearestIdleElevator(req.floor);
+          if (!elev) break;
+
+          elev.busy = true;
+          elev.el.classList.add("busy");
+
+          const q = queues.get(req.floor);
+          const person = q.shift();
+          if (!person) {
+            elev.busy = false;
+            elev.el.classList.remove("busy");
+            continue;
+          }
+
+          updateStats();
+          servePassenger(elev, person, req.floor, runId);
+        }
+      }
+
+      function spawnPeople(count) {
+        const n = Math.max(1, Math.min(24, count | 0));
+        for (let i = 0; i < n; i++) {
+          const startFloor = randomInt(1, FLOORS);
+          let destFloor = randomInt(1, FLOORS);
+          while (destFloor === startFloor) {
+            destFloor = randomInt(1, FLOORS);
+          }
+
+          const color = COLORS[personId % COLORS.length];
+          const person = createPersonEl(destFloor, color);
+          person.dataset.id = String(++personId);
+          person.dataset.start = String(startFloor);
+
+          waitingAreaFor(startFloor).appendChild(person);
+          queues.get(startFloor).push(person);
+        }
+        updateStats();
+        scheduleDispatch();
+      }
+
+      function buildUI() {
+        floorLabelsEl.innerHTML = "";
+        floorLinesEl.innerHTML = "";
+        waitingAreasEl.innerHTML = "";
+        shaftsEl.innerHTML = "";
+        elevators.length = 0;
+
+        for (let floor = FLOORS; floor >= 1; floor--) {
+          const label = document.createElement("div");
+          label.className = "floor-label";
+          label.style.top = `${floorLabelTop(floor)}px`;
+          label.textContent = `F${floor}`;
+          floorLabelsEl.appendChild(label);
+
+          if (floor > 1) {
+            const line = document.createElement("div");
+            line.className = "floor-line";
+            line.style.top = `${floorLabelTop(floor - 1)}px`;
+            floorLinesEl.appendChild(line);
+          }
+
+          const wait = document.createElement("div");
+          wait.className = "waiting-area";
+          wait.dataset.floor = String(floor);
+          wait.style.top = `${floorLabelTop(floor)}px`;
+          waitingAreasEl.appendChild(wait);
+        }
+
+        for (let i = 0; i < ELEVATOR_COUNT; i++) {
+          const shaft = document.createElement("div");
+          shaft.className = "shaft";
+          shaft.innerHTML = `<div class="shaft-label">E${i + 1}</div>`;
+
+          const elev = document.createElement("div");
+          elev.className = "elevator";
+          elev.innerHTML = `
+            <div class="elevator-header">
+              <span>CAR ${i + 1}</span>
+              <span class="dot"></span>
+            </div>
+            <div class="elevator-cabin">
+              <div class="doors">
+                <div class="door left"></div>
+                <div class="door right"></div>
+              </div>
+            </div>
+          `;
+          shaft.appendChild(elev);
+          shaftsEl.appendChild(shaft);
+
+          const state = {
+            id: i,
+            floor: 1,
+            busy: false,
+            passenger: null,
+            el: elev,
+          };
+          elevators.push(state);
+          setElevatorFloor(state, 1, false);
+        }
+
+        updateStats();
+      }
+
+      function reset() {
+        runId += 1;
+        personId = 0;
+        delivered = 0;
+        for (let f = 1; f <= FLOORS; f++) queues.set(f, []);
+        if (dispatchTimer) {
+          clearTimeout(dispatchTimer);
+          dispatchTimer = null;
+        }
+        buildUI();
+      }
+
+      spawnBtn.addEventListener("click", () => {
+        spawnPeople(Number(peopleCountInput.value) || 1);
+      });
+
+      resetBtn.addEventListener("click", reset);
+
+      peopleCountInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") spawnBtn.click();
+      });
+
+      buildUI();
+    })();
+  </script>
+</body>
+</html>
