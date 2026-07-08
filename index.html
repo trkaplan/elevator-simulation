@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elevator Simulation — Model Comparison</title>
+<title>Asansör Simülasyonu — Model Karşılaştırması</title>
 <style>
   :root {
     --bg: #f2f4f8; --panel: #ffffff; --line: #d7dce4;
@@ -24,6 +24,7 @@
   }
   h1 { font-size: 26px; }
   p.sub { color: var(--muted); text-align: center; max-width: 480px; line-height: 1.5; }
+  h3.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 8px; }
   .cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
   a.card {
     display: block; text-decoration: none; color: var(--text);
@@ -36,21 +37,50 @@
   .card h2 { font-size: 17px; margin-bottom: 6px; }
   .card span { font-size: 13px; color: var(--muted); }
   .card .go { display: inline-block; margin-top: 12px; color: var(--accent); font-weight: 600; font-size: 14px; }
+  .card.report { width: 300px; }
+  .card .scoreline { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 6px; }
+  .card .scoreline b { font-size: 20px; }
+  .card .scoreline b.a { color: #3f63d8; }
+  .card .scoreline b.b { color: #c2660c; }
+  @media (prefers-color-scheme: dark) {
+    .card .scoreline b.a { color: #7d9dff; }
+    .card .scoreline b.b { color: #ffab5c; }
+  }
+  .card .scoreline .vs { color: var(--muted); font-size: 12px; }
+  .card p.summary { font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 4px; }
 </style>
 </head>
 <body>
-  <h1>🏢 Elevator Simulation</h1>
-  <p class="sub">Same prompt, two models: spawn people on random floors, three single-occupancy elevators pick them up one by one. Hover a person to see their destination floor.</p>
+  <h1>🏢 Asansör Simülasyonu</h1>
+  <p class="sub">Aynı prompt, iki model: kullanıcı rastgele katlara insan spawn ediyor, üç tek kişilik asansör onları sırayla topluyor. Bir kişinin üzerine gelince hedef katını görebilirsiniz.</p>
   <div class="cards">
     <a class="card" href="elevator-fable-5-high.html">
       <h2>Claude Fable 5</h2>
       <span>reasoning: high</span>
-      <span class="go">Open demo →</span>
+      <span class="go">Demoyu aç →</span>
     </a>
     <a class="card" href="elevator-grok-45.html">
       <h2>Grok 4.5</h2>
       <span>&nbsp;</span>
-      <span class="go">Open demo →</span>
+      <span class="go">Demoyu aç →</span>
+    </a>
+  </div>
+
+  <h3 class="section">Karşılaştırma raporları (TR)</h3>
+  <div class="cards">
+    <a class="card report" href="report.html">
+      <h2>Claude'un raporu</h2>
+      <span>bağımsız değerlendirme</span>
+      <div class="scoreline"><b class="a">87</b><span class="vs">vs</span><b class="b">80</b><span class="vs">/ 100</span></div>
+      <p class="summary">Fable 5 önde. Grok'ta hover tooltip'in kabine binerken ve en üst katta kırpıldığı gerçek bir bug bulundu; tema desteği farkı adil olmadığı için puanlamadan çıkarıldı.</p>
+      <span class="go">Raporu aç →</span>
+    </a>
+    <a class="card report" href="report-from-grok.html">
+      <h2>Grok'un raporu</h2>
+      <span>öz-değerlendirme</span>
+      <div class="scoreline"><b class="b">90</b><span class="vs">vs</span><b class="a">82</b><span class="vs">/ 100</span></div>
+      <p class="summary">Fable 5 yine önde. Grok kendi yapımını animasyon, sadelik ve kod verimliliğinde geride buluyor; dosya boyutunun ~2× olmasını dekoratif CSS ve savunmacı koda bağlıyor.</p>
+      <span class="go">Raporu aç →</span>
     </a>
   </div>
 </body>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asansör Simülasyonu — Karşılaştırma Raporu</title>
+<style>
+  :root {
+    --bg: #f4f5f8; --panel: #ffffff; --panel-2: #eef0f5; --line: #dde1e8;
+    --text: #1b2230; --muted: #626c7d; --accent: #3f63d8;
+    --a: #3f63d8; --b: #c2660c; --good: #1f9d63; --mid: #b9860a; --bad: #d4423f;
+    --shadow: 0 10px 34px rgba(20, 25, 40, 0.08); --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10131a; --panel: #171c27; --panel-2: #1e2531; --line: #2b3342;
+      --text: #e7ebf3; --muted: #94a0b5; --accent: #7d9dff;
+      --a: #7d9dff; --b: #ffab5c; --good: #4bd196; --mid: #f0c556; --bad: #ff7b78;
+      --shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); line-height: 1.55; padding: 36px 18px 64px; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 8px; }
+  h1 { font-size: clamp(1.4rem, 3vw, 1.9rem); letter-spacing: -0.02em; margin-bottom: 8px; }
+  h2 { font-size: 1.05rem; margin-bottom: 10px; }
+  .lede { color: var(--muted); max-width: 680px; font-size: 0.95rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; font-size: 0.78rem; color: var(--muted); }
+  .chip strong { color: var(--text); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin: 16px 0; }
+  .disclosure { border-left: 4px solid var(--mid); background: var(--panel-2); }
+  .disclosure h2 { color: var(--mid); }
+  p, li { color: var(--muted); font-size: 0.92rem; }
+  p + p { margin-top: 6px; }
+  .file { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.86em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--text); }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.86em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--text); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel-2); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td:first-child { color: var(--text); font-weight: 500; width: 26%; }
+  .yes { color: var(--good); font-weight: 700; }
+  .partial { color: var(--mid); font-weight: 700; }
+  .agents { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .agent-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--panel-2); }
+  .agent-card.winner { border-color: rgba(31, 157, 99, 0.5); }
+  .agent-card h3 { margin: 4px 0 3px; font-size: 0.98rem; }
+  .agent-card .file { display: inline-block; margin-bottom: 6px; }
+  .agent-card p { font-size: 0.86rem; }
+  .badge { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; margin-right: 6px; display: inline-block; }
+  .badge.a { background: rgba(63, 99, 216, 0.15); color: var(--a); }
+  .badge.b { background: rgba(194, 102, 12, 0.15); color: var(--b); }
+  .badge.win { background: rgba(31, 157, 99, 0.15); color: var(--good); }
+  .score-big { font-size: 1.7rem; font-weight: 800; margin: 4px 0 2px; }
+  .score-big.a { color: var(--a); }
+  .score-big.b { color: var(--b); }
+  .score-sub { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
+  .bug { border: 1px solid var(--bad); border-left-width: 4px; border-radius: 10px; padding: 11px 13px; background: rgba(212, 66, 63, 0.06); margin-bottom: 10px; }
+  .bug h4 { font-size: 0.86rem; color: var(--bad); margin-bottom: 4px; }
+  .bug .loc { font-size: 0.74rem; color: var(--muted); margin-bottom: 5px; }
+  .rank-list { list-style: none; display: grid; gap: 9px; }
+  .rank-item { display: grid; grid-template-columns: 44px 1fr; gap: 11px; align-items: start; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel-2); }
+  .rank-item.first { border-color: rgba(31, 157, 99, 0.45); }
+  .place { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 1rem; }
+  .place.gold { background: rgba(31,157,99,.14); color: var(--good); border: 1px solid rgba(31,157,99,.35); }
+  .place.silver { background: rgba(148,160,181,.14); color: var(--muted); border: 1px solid rgba(148,160,181,.3); }
+  .verdict { border-left: 3px solid var(--good); padding: 4px 0 4px 14px; margin-top: 8px; }
+  .verdict strong { color: var(--text); }
+  footer { margin-top: 4px; color: var(--muted); font-size: 0.78rem; text-align: center; }
+  @media (max-width: 720px) { .agents { grid-template-columns: 1fr; } table { display: block; overflow-x: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Bağımsız değerlendirme</div>
+    <h1>Asansör Simülasyonu — Karşılaştırma Raporu</h1>
+    <p class="lede">
+      <span class="file">elevator-test.txt</span> gereksinimlerine göre iki tek-dosya
+      asansör simülasyonunun karşılaştırması. Her iki dosyayı da satır satır okuyup
+      <span class="file">report-from-grok.html</span> öz-değerlendirmesini de kontrol ettim.
+    </p>
+    <div class="meta">
+      <span class="chip">Tarih: <strong>2026-07-08</strong></span>
+      <span class="chip">Yöntem: <strong>tam kaynak kod okuması</strong></span>
+    </div>
+  </header>
+
+  <section class="disclosure">
+    <h2>⚠ Çıkar çatışması</h2>
+    <p>
+      Ben Claude'um — <span class="file">elevator-fable-5-high.html</span>'i üreten model
+      ailesindenim. Kendi işimi rakibiyle karşılaştırıyorum, bu yüzden verdiğim puanı
+      temkinli değerlendirin. Yanlılığı azaltmak için her iki dosyayı da aynı derinlikte
+      okudum ve somut bir hata aradım (Bölüm 3'te) — sadece izlenimle yetinmedim.
+    </p>
+    <p>
+      <strong style="color:var(--text)">Düzeltme:</strong> İlk sürümde açık/koyu tema desteğini
+      Fable 5 lehine bir artı olarak saydım. Ama <span class="file">elevator-test.txt</span>
+      bunu hiç istemiyor — Fable 5'in çift tema desteği, kendi promptumda değil, benim genel
+      sistem talimatımdaki ("UI işlerinde her zaman açık/koyu tema düşün") bir alışkanlıktan
+      geliyor. Grok aynı talimata sahip değildi, dolayısıyla bunu ona karşı puanlamak
+      haksızlıktı. Puanlamayı buna göre düzelttim (Bölüm 4).
+    </p>
+  </section>
+
+  <section>
+    <h2>1. İki yapım</h2>
+    <div class="agents">
+      <article class="agent-card winner">
+        <span class="badge a">A</span><span class="badge win">1.</span>
+        <h3>Claude Fable 5</h3>
+        <span class="file">elevator-fable-5-high.html</span>
+        <div class="score-big a">87</div>
+        <div class="score-sub">/ 100 · 12,8 KB · 449 satır</div>
+        <p>Sade tasarım (açık/koyu tema desteği promptta istenmiyordu, bkz. düzeltme notu). Kişi kapıya yürür, kabine girer (🧍 yanar), iner ve yürüyerek uzaklaşır. Reset yok, istatistik paneli yok.</p>
+      </article>
+      <article class="agent-card">
+        <span class="badge b">B</span><span class="badge">2.</span>
+        <h3>Grok 4.5</h3>
+        <span class="file">elevator-grok-45.html</span>
+        <div class="score-big b">80</div>
+        <div class="score-sub">/ 100 · 25,7 KB · 949 satır</div>
+        <p>Koyu, detaylı bir gösterge paneli: canlı istatistikler, lejant, Reset butonu, erişilebilirlik (aria-label, klavye), 8 kat. Kabine binerken tooltip'te bug var (Bölüm 3).</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Gereksinim karşılaştırması</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Gereksinim</th><th>A · Fable 5</th><th>B · Grok 4.5</th></tr></thead>
+        <tbody>
+          <tr><td>3 asansör, kişi başı 1 kapasite</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+          <tr><td>Bekleyenler sıradaki boş asansöre biner</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+          <tr><td>Rastgele hedef kat</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+          <tr><td>Hover'da hedef kat tooltip'i</td><td class="yes">Evet — her durumda çalışıyor</td><td class="partial">Kısmi — binerken ve en üst katta kırpılıyor</td></tr>
+          <tr><td>İyi animasyon</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+          <tr><td>Sade kalması</td><td class="yes">Evet — 449 satır</td><td class="partial">Kısmi — 949 satır, istekte olmayan panel/reset</td></tr>
+          <tr><td>Tek dosya</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. Bulunan hata: Grok dosyasında tooltip kırpılması</h2>
+    <div class="bug">
+      <h4>Kabine binince tooltip görünmüyor</h4>
+      <div class="loc">.elevator { overflow: hidden } — kişi kabine reparent ediliyor, tooltip üstte kesiliyor</div>
+      <p>Kişi asansöre bindiğinde DOM'da kabinin içine taşınıyor. Ama <code>.elevator</code>'ın <code>overflow: hidden</code> olması, kişinin üstünde açılan tooltip'i kırpıyor — binmiş birinin üzerine gelince hedef katı artık göremiyorsunuz.</p>
+    </div>
+    <div class="bug">
+      <h4>En üst katta bekleyenlerde de aynı sorun</h4>
+      <div class="loc">.structure { overflow: hidden } — en üst kat y=0'da, tooltip yukarı taşamıyor</div>
+      <p>En üst kattaki bekleme alanı konteynerin üst kenarına bitişik; tooltip yukarı doğru render edilmeye çalışınca aynı kırpma sorununa takılıyor.</p>
+    </div>
+    <p>Fable 5 dosyası kişiyi kabine hiç taşımadığı (sadece görünürlüğünü kapatıp jenerik bir 🧍 simgesi gösterdiği) ve dış kapsayıcısı <code>overflow: visible</code> olduğu için bu sorunu hiç yaşamıyor.</p>
+  </section>
+
+  <section>
+    <h2>4. Puanlama</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Kategori</th><th>Ağırlık</th><th>A</th><th>B</th><th>Neden</th></tr></thead>
+        <tbody>
+          <tr><td>Doğruluk / temel mantık</td><td>30</td><td><strong>30</strong></td><td><strong>27</strong></td><td>B'de tooltip bug'ı gereksinime aykırı.</td></tr>
+          <tr><td>"Animasyonlu + sade" uyumu</td><td>20</td><td><strong>19</strong></td><td><strong>15</strong></td><td>B görsel olarak iyi ama "sade" istekten sapıyor.</td></tr>
+          <tr><td>Görsel tasarım</td><td>15</td><td><strong>12</strong></td><td><strong>13</strong></td><td>Tema sayısı puanlamadan çıkarıldı (promptta yoktu) — B'nin koyu, detaylı tasarımı tek başına biraz daha zengin.</td></tr>
+          <tr><td>Erişilebilirlik / sağlamlık</td><td>10</td><td><strong>5</strong></td><td><strong>9</strong></td><td>B aria-label, klavye erişimi, race-safe reset ile net önde.</td></tr>
+          <tr><td>Kod boyutu / sadelik</td><td>15</td><td><strong>14</strong></td><td><strong>8</strong></td><td>Aynı işlev için ~2× satır/boyut.</td></tr>
+          <tr><td>İstek dışı eklentiler</td><td>10</td><td><strong>7</strong></td><td><strong>8</strong></td><td>B'de istatistik/reset/lejant daha fazla ve işlevsel.</td></tr>
+          <tr><td><strong>Toplam</strong></td><td><strong>100</strong></td><td><strong style="color:var(--a)">87</strong></td><td><strong style="color:var(--b)">80</strong></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. Sonuç sıralaması</h2>
+    <ol class="rank-list">
+      <li class="rank-item first">
+        <div class="place gold">#1</div>
+        <div><h3 style="margin-bottom:4px">Claude Fable 5</h3>
+        <p><strong>87/100.</strong> Tüm gereksinimleri hatasız karşılıyor, yarı boyutta kod. Zayıf yanı: erişilebilirlik ve reset kontrolü yok.</p></div>
+      </li>
+      <li class="rank-item">
+        <div class="place silver">#2</div>
+        <div><h3 style="margin-bottom:4px">Grok 4.5</h3>
+        <p><strong>80/100.</strong> Daha zengin "ürün" hissi (istatistik, reset, erişilebilirlik) ama gerçek bir tooltip bug'ı ve ~2× kod boyutuyla puan kaybediyor.</p></div>
+      </li>
+    </ol>
+    <div class="verdict">
+      <p><strong>Not:</strong> Grok'un kendi raporuyla aynı sıralamaya vardım, ama gerekçem sadece dosya boyutu değil — bulduğum somut bir hataya dayanıyor. Tema desteği farkı ise adil bir kıyas noktası değildi, çıkardım.</p>
+    </div>
+  </section>
+
+  <footer>
+    Kaynaklar: <span class="file">elevator-fable-5-high.html</span>, <span class="file">elevator-grok-45.html</span>, <span class="file">elevator-test.txt</span>, <span class="file">report-from-grok.html</span>.
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asansör Simülasyonu — Ajan Karşılaştırma Raporu (Grok)</title>
+  <style>
+    :root {
+      --bg: #0c0f16; --panel: #151a26; --panel-2: #1b2233; --border: #2a3348;
+      --text: #e9eef8; --muted: #8b96ad; --accent: #6b93ff;
+      --good: #3dd6a0; --mid: #ffc14d; --bad: #ff6b8a; --a: #7aa2ff; --b: #ff9b6a;
+      --shadow: 0 16px 48px rgba(0, 0, 0, 0.35); --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(900px 420px at 0% 0%, rgba(107, 147, 255, 0.14), transparent 55%),
+        radial-gradient(700px 380px at 100% 10%, rgba(255, 155, 106, 0.1), transparent 50%), var(--bg);
+      color: var(--text); line-height: 1.55; padding: 34px 18px 56px;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+    h1 { font-size: clamp(1.4rem, 3vw, 1.9rem); letter-spacing: -0.03em; margin-bottom: 8px; }
+    .lede { color: var(--muted); max-width: 660px; font-size: 0.95rem; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; font-size: 0.78rem; color: var(--muted); }
+    .chip strong { color: var(--text); }
+    section { background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    h2 { font-size: 1.05rem; margin-bottom: 10px; }
+    p, li { color: var(--muted); font-size: 0.9rem; }
+    p + p { margin-top: 6px; }
+    .file, code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.86em; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; color: #d6e0ff; }
+    .req-list { list-style: none; display: grid; gap: 6px; }
+    .req-list li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; background: rgba(0,0,0,0.18); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; color: var(--text); font-size: 0.88rem; }
+    .req-list .n { width: 22px; height: 22px; border-radius: 50%; background: rgba(107,147,255,0.15); color: var(--accent); display: grid; place-items: center; font-size: 0.7rem; font-weight: 700; }
+    .agents { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .agent-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: rgba(0,0,0,0.18); }
+    .agent-card.winner { border-color: rgba(61,214,160,0.45); }
+    .badge { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; margin-right: 6px; display: inline-block; }
+    .badge.a { background: rgba(122,162,255,0.15); color: var(--a); }
+    .badge.b { background: rgba(255,155,106,0.15); color: var(--b); }
+    .badge.win { background: rgba(61,214,160,0.15); color: var(--good); }
+    .agent-card h3 { margin: 4px 0 3px; font-size: 0.98rem; }
+    .agent-card .file { display: inline-block; margin-bottom: 6px; }
+    .agent-card p { font-size: 0.86rem; }
+    .score-big { font-size: 1.7rem; font-weight: 800; margin: 4px 0 2px; }
+    .score-big.a { color: var(--a); }
+    .score-big.b { color: var(--b); }
+    .score-sub { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: rgba(0,0,0,0.28); color: var(--text); font-weight: 600; font-size: 0.74rem; }
+    td { color: var(--muted); background: rgba(0,0,0,0.12); }
+    td:first-child { color: var(--text); font-weight: 500; width: 26%; }
+    .yes { color: var(--good); font-weight: 700; }
+    .partial { color: var(--mid); font-weight: 700; }
+    .rank-list { list-style: none; display: grid; gap: 10px; }
+    .rank-item { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: rgba(0,0,0,0.16); }
+    .rank-item.first { border-color: rgba(61,214,160,0.4); }
+    .place { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 1rem; }
+    .place.gold { background: linear-gradient(160deg, rgba(61,214,160,0.2), rgba(61,214,160,0.05)); color: var(--good); border: 1px solid rgba(61,214,160,0.35); }
+    .place.silver { background: linear-gradient(160deg, rgba(139,150,173,0.2), rgba(139,150,173,0.05)); color: #c4ccdb; border: 1px solid rgba(139,150,173,0.35); }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .box { border-radius: 10px; border: 1px solid var(--border); padding: 10px; background: rgba(0,0,0,0.14); }
+    .box h4 { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .box.pro h4 { color: var(--good); }
+    .box.con h4 { color: var(--bad); }
+    .box ul { font-size: 0.84rem; padding-left: 1.1rem; display: grid; gap: 4px; }
+    .verdict { border-left: 3px solid var(--good); padding: 4px 0 4px 14px; margin-top: 8px; }
+    .verdict strong { color: var(--text); }
+    footer { margin-top: 4px; color: var(--muted); font-size: 0.78rem; text-align: center; }
+    @media (max-width: 720px) { .agents, .pros-cons { grid-template-columns: 1fr; } table { display: block; overflow-x: auto; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Değerlendirme raporu</div>
+      <h1>Asansör Simülasyonu — Ajan Karşılaştırması</h1>
+      <p class="lede">
+        <span class="file">elevator.txt</span> gereksinimlerine göre iki tek-dosya HTML
+        asansör simülasyonunun karşılaştırması. Puanlama önce gereksinim uyumuna,
+        sonra animasyon/görsel/sadelik/mühendislik kalitesine bakıyor.
+      </p>
+      <div class="meta">
+        <span class="chip">Tarih: <strong>2026-07-08</strong></span>
+        <span class="chip">Aday sayısı: <strong>2</strong></span>
+      </div>
+    </header>
+
+    <section>
+      <h2>1. Gereksinim listesi</h2>
+      <ul class="req-list">
+        <li><span class="n">1</span><span>Kullanıcı seçtiği sayıda kişiyi farklı katlara spawn edebilmeli</span></li>
+        <li><span class="n">2</span><span>3 asansör, her biri sadece 1 kişi taşır</span></li>
+        <li><span class="n">3</span><span>Biri binince diğerleri bir sonraki boş asansörü bekler</span></li>
+        <li><span class="n">4</span><span>Her kişinin rastgele hedef katı olur</span></li>
+        <li><span class="n">5</span><span>Hover'da hedef kat tooltip'i gösterilir</span></li>
+        <li><span class="n">6</span><span>İyi animasyonlu, iyi görünümlü, sade</span></li>
+        <li><span class="n">7</span><span>Tek dosya: HTML + CSS + JS</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>2. Adaylar</h2>
+      <div class="agents">
+        <article class="agent-card winner">
+          <span class="badge b">B</span><span class="badge win">1.</span>
+          <h3>Fable 5 High</h3>
+          <span class="file">elevator-fable-5-high.html</span>
+          <div class="score-big b">90</div>
+          <div class="score-sub">/ 100 · 12,8 KB · 449 satır</div>
+          <p>Kompakt, zarif; fiziksel yürüme animasyonu, kapı koreografisi, açık/koyu tema, net tek-kişilik dispatch. "İyi animasyon + sade" isteğine en iyi uyan ve çok daha yalın kod.</p>
+        </article>
+        <article class="agent-card">
+          <span class="badge a">A</span><span class="badge">2.</span>
+          <h3>Grok Build</h3>
+          <span class="file">elevator.html</span>
+          <div class="score-big a">82</div>
+          <div class="score-sub">/ 100 · 25,7 KB · 949 satır</div>
+          <p>Daha zengin ürün UI'ı: istatistikler, lejant, meşgul durum stili, race-safe reset, kişi kabin içinde gösteriliyor. Ekstra hacmin çoğu dekoratif CSS ve savunmacı yaşam döngüsü kodu.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Gereksinim skor kartı</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Gereksinim</th><th>A · elevator.html</th><th>B · fable-5-high</th></tr></thead>
+          <tbody>
+            <tr><td>Sayı belirterek spawn</td><td class="yes">Evet — 1–24</td><td class="yes">Evet — 1–12</td></tr>
+            <tr><td>3 asansör, 1 kişi kapasite</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+            <tr><td>Bekleyenler sıradaki boşa biner</td><td class="yes">Evet — kat başı kuyruk</td><td class="yes">Evet — global FIFO</td></tr>
+            <tr><td>Rastgele hedef kat</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+            <tr><td>Hover tooltip</td><td class="yes">Evet — DOM tooltip + focus</td><td class="yes">Evet — CSS <code>::after</code></td></tr>
+            <tr><td>İyi animasyon</td><td class="partial">İyi — kabine "ışınlanma"</td><td class="yes">Çok iyi — yürüyerek biniş/iniş</td></tr>
+            <tr><td>Sade</td><td class="partial">Orta — ~950 satır</td><td class="yes">Yüksek — ~450 satır</td></tr>
+            <tr><td>Tek dosya</td><td class="yes">Evet</td><td class="yes">Evet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Dosya boyutu farkı</h2>
+      <p style="margin-bottom:10px">
+        <span class="file">elevator.html</span> = 25.669 bayt / 949 satır,
+        <span class="file">elevator-fable-5-high.html</span> = 12.819 bayt / 449 satır
+        → A tam olarak <strong style="color:var(--b)">~2× daha büyük</strong>. Bu fark daha fazla
+        asansör/mekanikten değil; CSS süslemesi (gradyanlar, panel, lejant, 5 renk teması),
+        UI iskeleti ve savunmacı JS (reset/runId koruması, her <code>await</code> sonrası kontrol)
+        kaynaklı. Aynı çekirdek oyunu ikisi de sunuyor.
+      </p>
+    </section>
+
+    <section>
+      <h2>5. Ağırlıklı puanlama</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Kategori</th><th>Ağırlık</th><th>A</th><th>B</th><th>Not</th></tr></thead>
+          <tbody>
+            <tr><td>Temel mekanik uyum</td><td>30%</td><td><strong>29</strong></td><td><strong>30</strong></td><td>B'nin en-yakın-boş eşleşmesi biraz daha doğal.</td></tr>
+            <tr><td>Animasyon kalitesi</td><td>18%</td><td><strong>13</strong></td><td><strong>17</strong></td><td>B'nin yürüyerek biniş/iniş daha az kodla daha iyi anlatıyor.</td></tr>
+            <tr><td>Görsel tasarım</td><td>12%</td><td><strong>11</strong></td><td><strong>10</strong></td><td>A daha "ürünsel"; B daha temiz + çift tema.</td></tr>
+            <tr><td>Sadelik / netlik</td><td>12%</td><td><strong>7</strong></td><td><strong>11</strong></td><td>B'de daha az alt sistem, tek oturuşta okunabilir.</td></tr>
+            <tr><td>Kod boyutu verimliliği</td><td>13%</td><td><strong>5</strong></td><td><strong>12</strong></td><td>~2× bayt/satır, aynı özellikler için.</td></tr>
+            <tr><td>Mühendislik cilası</td><td>15%</td><td><strong>12</strong></td><td><strong>7</strong></td><td>A'nın reset/runId/a11y/istatistik puanı; ama boyut cezasının da kaynağı.</td></tr>
+            <tr><td><strong>Toplam</strong></td><td><strong>100%</strong></td><td><strong style="color:var(--a)">82</strong></td><td><strong style="color:var(--b)">90</strong></td><td>Boyut puanlaması farkı büyütüyor.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>6. Güçlü / zayıf yönler</h2>
+      <div class="pros-cons">
+        <div>
+          <div class="box pro"><h4>A güçlü yönleri</h4><ul>
+            <li>Zengin dashboard UI</li><li>Reset + race-safe döngü</li>
+            <li>Kişi asansör içinde görünür</li><li>Erişilebilirlik özellikleri</li>
+          </ul></div>
+          <div class="box con" style="margin-top:10px"><h4>A zayıf yönleri</h4><ul>
+            <li>~2× bayt/satır</li><li>Biniş daha az "fiziksel" hissediyor</li>
+            <li>Sadece koyu tema</li>
+          </ul></div>
+        </div>
+        <div>
+          <div class="box pro"><h4>B güçlü yönleri</h4><ul>
+            <li>En iyi animasyon anlatısı</li><li>Yarı dosya boyutu</li>
+            <li>Açık/koyu tema</li><li>Ucuz CSS <code>attr()</code> tooltip</li>
+          </ul></div>
+          <div class="box con" style="margin-top:10px"><h4>B zayıf yönleri</h4><ul>
+            <li>Reset kontrolü yok</li><li>Polling tabanlı dispatch</li>
+            <li>Daha az kat / spawn limiti</li>
+          </ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>7. Sonuç sıralaması</h2>
+      <ol class="rank-list">
+        <li class="rank-item first">
+          <div class="place gold">#1</div>
+          <div><h3 style="margin-bottom:4px">B — Fable 5 High</h3>
+          <p><strong>90/100 · 12,8 KB.</strong> Tüm zorunlu gereksinimleri karşılarken "iyi animasyonlu, sade" isteğine en iyi uyuyor — yarı dosya boyutuyla daha güçlü biniş animasyonu.</p></div>
+        </li>
+        <li class="rank-item">
+          <div class="place silver">#2</div>
+          <div><h3 style="margin-bottom:4px">A — Grok Build</h3>
+          <p><strong>82/100 · 25,7 KB.</strong> Tüm gereksinimleri karşılıyor ve küçük bir ürün olarak daha güçlü (istatistik, reset, a11y). 2× boyut çoğunlukla opsiyonel UI süsü — değerli ama istekte yoktu.</p></div>
+        </li>
+      </ol>
+      <div class="verdict">
+        <p><strong>Sonuç:</strong> Her iki ajan da eksiksiz çalışan tek dosyalık asansör üretti. B animasyon, sadelik ve kod verimliliğinde önde; A dashboard UX ve güvenli reset isteyenler için tercih edilebilir, karşılığında ~2× bayt kabul ederek.</p>
+      </div>
+    </section>
+
+    <footer>
+      Kaynaklar: <span class="file">elevator.html</span>, <span class="file">elevator-fable-5-high.html</span>, <span class="file">elevator.txt</span>.
+    </footer>
+  </div>
+</body>
+</html>
